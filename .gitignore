@@ -6,3 +6,4 @@ data/
 *.db
 *.wav
 static/cache/
+Guide/
