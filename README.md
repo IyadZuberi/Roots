@@ -11,6 +11,7 @@ Grandparents turn a real dial to a year, press a glowing button and talk. Each s
 safety-checked and grown as a leaf on the family's private tree; the best ones can be shared to a moderated community book.</p>
 
 <p align="center">
+  <a href="https://roots-smoky.vercel.app">Live site (landing)</a> ·
   <a href="#the-problem">The problem</a> ·
   <a href="#what-roots-does">What it does</a> ·
   <a href="#for-judges">For judges</a> ·
@@ -18,6 +19,8 @@ safety-checked and grown as a leaf on the family's private tree; the best ones c
   <a href="#hardware">Hardware</a>
 </p>
 
+> **Live landing page:** https://roots-smoky.vercel.app. Rooms, the dial and the community book need the local server, see [Run it](#run-it-windows).
+>
 > Built solo at **Build Circuit** (Deen Developers, London, 28 Nov 2026), **hardware track**.
 
 ---
