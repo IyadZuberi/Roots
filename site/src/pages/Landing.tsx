@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Ear, Hand, Leaf, RotateCw } from "lucide-react";
 import type { Stage } from "@/api";
@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { ROOTS_CAPTION, STAGE_LABEL } from "@/components/Growth";
-import type { LeafSpec } from "@/components/Tree3D";
 import { useReveal } from "@/lib/motion";
+import GrowingPlant from "@/components/GrowingPlant";
+import Lenis from "lenis";
+import { useEffect } from "react";
 
-const Tree3D = lazy(() => import("@/components/Tree3D"));
 
 const STATS = [
   { big: "1 in 14", text: "people aged 65+ in the UK are often or always lonely, around 940,000 people.", source: "Age UK" },
@@ -37,9 +38,6 @@ const PRIVACY = [
   { title: "Adults hold the dial", text: "Children listen and ask questions. Adults tell and record." },
 ];
 
-// Illustration only: how many story lights the tree shows at each chapter.
-const DEMO_LEAVES: Record<Stage, number> = { seed: 0, sprout: 2, sapling: 5, young_tree: 11, tree: 20, ancient: 30 };
-const demo = (n: number): LeafSpec[] => Array.from({ length: n }, (_, i) => ({ id: i * 7 + 3, kind: i % 3 === 1 ? "world" : "personal" }));
 
 function Chapter({ stage, onEnter, id, children, className = "" }: { stage: Stage; onEnter: (s: Stage) => void; id?: string; children: ReactNode; className?: string }) {
   return (
@@ -65,16 +63,26 @@ function Cta() {
 
 export default function Landing() {
   const [stage, setStage] = useState<Stage>("seed");
+  const pageRef = useRef<HTMLDivElement>(null);
+  const shared = 0; // roots: rises with shared stories; wired to the live growth endpoint in the Room page
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ lerp: 0.09 });
+    let raf = 0;
+    const loop = (time: number) => { lenis.raf(time); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); lenis.destroy(); };
+  }, []);
   const r0 = useReveal(), r1 = useReveal(0.1), r2 = useReveal(0.2);
   return (
-    <div className="spotlight">
+    <div className="spotlight" ref={pageRef}>
       <div className="mx-auto grid max-w-7xl gap-x-12 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* the tree stays in view and grows chapter by chapter */}
         <aside className="sticky top-[72px] z-10 -mx-5 h-[40vh] bg-background/85 px-5 backdrop-blur lg:mx-0 lg:h-[calc(100vh-96px)] lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
           <div className="relative flex h-full flex-col">
-            <Suspense fallback={<div className="flex-1" />}>
-              <Tree3D stage={stage} leaves={demo(DEMO_LEAVES[stage])} label="An illustrated story tree" className="min-h-0 flex-1" />
-            </Suspense>
+            
+              <GrowingPlant stage={stage} roots={shared} className="min-h-0 w-full flex-1" />
+            
             <div className="hidden pb-6 text-center lg:block">
               <p className="font-heading text-3xl italic text-amber" aria-live="polite">{STAGE_LABEL[stage]}</p>
               <p className="mx-auto mt-1 max-w-sm text-base text-muted-foreground">{ROOTS_CAPTION}</p>
