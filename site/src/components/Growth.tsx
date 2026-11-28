@@ -1,14 +1,15 @@
 import type { Growth, Story } from "@/api";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import type { LeafSpec } from "@/components/Tree3D";
+import type { TreeWord } from "@/components/GrowthTree";
 
 export const STAGE_LABEL: Record<Growth["stage"], string> = {
   seed: "Seed", sprout: "Sprout", sapling: "Sapling", young_tree: "Young tree", tree: "Tree", ancient: "Ancient tree",
 };
 
-export const toLeaves = (stories: Story[]): LeafSpec[] =>
-  stories.map((s) => ({ id: s.id, kind: s.safe === false ? "held" : s.kind === "world" ? "world" : "personal" }));
+/** Newest stories first, as the words that float around the tree. */
+export const toWords = (stories: Story[]): TreeWord[] =>
+  stories.map((s) => ({ text: s.theme && s.theme !== "other" ? `${s.year} · ${s.theme}` : String(s.year), tone: s.safe === false ? "held" : s.kind === "world" ? "world" : "personal" }));
 
 export const ROOTS_CAPTION = "The roots are your values and your people. The more you share, the stronger they hold.";
 

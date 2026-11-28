@@ -1,15 +1,12 @@
-import { useRef, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { Ear, Hand, Leaf, RotateCw } from "lucide-react";
-import type { Stage } from "@/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ROOTS_CAPTION, STAGE_LABEL } from "@/components/Growth";
+import { ROOTS_CAPTION } from "@/components/Growth";
 import { useReveal } from "@/lib/motion";
-import GrowingPlant from "@/components/GrowingPlant";
+import GrowthTree, { FRAME_LABEL, type TreeWord } from "@/components/GrowthTree";
 import Lenis from "lenis";
-import { useEffect } from "react";
 
 
 const STATS = [
@@ -31,6 +28,11 @@ const VALUES = [
   { word: "Ma’nawi", gloss: "Belonging", text: "Every voice adds a root. Everyone belongs on the tree." },
   { word: "Shukr", gloss: "Gratitude", text: "Thank the people and moments that shaped you." },
 ];
+// Words from the sample stories; they drift in around the canopy as the tree grows.
+const WORDS: TreeWord[] = [
+  { text: "the 1958 dance" }, { text: "grandad’s radio" }, { text: "street games", tone: "world" }, { text: "the mill" },
+  { text: "first job" }, { text: "kindness", tone: "world" }, { text: "home" }, { text: "gratitude", tone: "world" },
+];
 const PRIVACY = [
   { title: "Private by default", text: "Every family or group gets its own room. Stories stay there unless you choose to share one." },
   { title: "Shared stories are checked", text: "Anything shared with the community is read by a moderator first." },
@@ -39,17 +41,8 @@ const PRIVACY = [
 ];
 
 
-function Chapter({ stage, onEnter, id, children, className = "" }: { stage: Stage; onEnter: (s: Stage) => void; id?: string; children: ReactNode; className?: string }) {
-  return (
-    <motion.section
-      aria-labelledby={id}
-      onViewportEnter={() => onEnter(stage)}
-      viewport={{ margin: "-45% 0px -45% 0px" }}
-      className={`flex min-h-[85vh] flex-col justify-center py-20 ${className}`}
-    >
-      {children}
-    </motion.section>
-  );
+function Chapter({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
+  return <section aria-labelledby={id} className={`flex min-h-[90vh] flex-col justify-center py-24 ${className}`}>{children}</section>;
 }
 
 function Cta() {
@@ -62,9 +55,12 @@ function Cta() {
 }
 
 export default function Landing() {
-  const [stage, setStage] = useState<Stage>("seed");
   const pageRef = useRef<HTMLDivElement>(null);
-  const shared = 0; // roots: rises with shared stories; wired to the live growth endpoint in the Room page
+  // Scroll drives growth: top of the page = seed, last chapter = fruit tree.
+  const { scrollYProgress } = useScroll({ target: pageRef, offset: ["start start", "end end"] });
+  const growth = useTransform(scrollYProgress, [0.02, 0.9], [0, 6]);
+  const [frame, setFrame] = useState(0);
+  useMotionValueEvent(growth, "change", (v) => setFrame(Math.max(0, Math.min(6, Math.round(v)))));
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lenis = new Lenis({ lerp: 0.09 });
@@ -76,23 +72,23 @@ export default function Landing() {
   const r0 = useReveal(), r1 = useReveal(0.1), r2 = useReveal(0.2);
   return (
     <div className="spotlight" ref={pageRef}>
+      <motion.div aria-hidden="true" style={{ scaleX: scrollYProgress }}
+        className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-leaf/40 via-leaf to-amber shadow-[0_0_12px_var(--color-leaf)]" />
       <div className="mx-auto grid max-w-7xl gap-x-12 px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* the tree stays in view and grows chapter by chapter */}
-        <aside className="sticky top-[72px] z-10 -mx-5 h-[40vh] bg-background/85 px-5 backdrop-blur lg:mx-0 lg:h-[calc(100vh-96px)] lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
-          <div className="relative flex h-full flex-col">
-            
-              <GrowingPlant stage={stage} roots={shared} className="min-h-0 w-full flex-1" />
-            
-            <div className="hidden pb-6 text-center lg:block">
-              <p className="font-heading text-3xl italic text-amber" aria-live="polite">{STAGE_LABEL[stage]}</p>
+        <aside className="sticky top-[72px] z-10 -mx-5 h-[42vh] self-start bg-background/85 px-5 backdrop-blur lg:mx-0 lg:h-[calc(100vh-72px)] lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+          <div className="relative flex h-full flex-col justify-center gap-4 py-4">
+            <GrowthTree value={growth} words={WORDS} label={`An illustrated tree at the ${FRAME_LABEL[frame].toLowerCase()} stage, roots spreading under the soil`} className="min-h-0 w-full flex-1 lg:max-h-[640px]" />
+            <div className="hidden text-center lg:block">
+              <p className="font-heading text-3xl italic text-amber" aria-live="polite">{FRAME_LABEL[frame]}</p>
               <p className="mx-auto mt-1 max-w-sm text-base text-muted-foreground">{ROOTS_CAPTION}</p>
             </div>
           </div>
         </aside>
 
         <div>
-          <Chapter stage="seed" onEnter={setStage} id="hero" className="min-h-[calc(100vh-72px)] pt-10">
-            <motion.p {...r0} className="text-sm font-bold uppercase tracking-[0.2em] text-leaf">A dial, a button, a story</motion.p>
+          <Chapter id="hero" className="min-h-[calc(100vh-72px)] pt-10">
+            <motion.p {...r0} className="kicker">A dial, a button, a story</motion.p>
             <motion.h1 {...r1} id="hero" className="mt-4 text-7xl md:text-8xl xl:text-9xl">
               Turn the dial.<br /><span className="italic text-sky">Pass it on.</span>
             </motion.h1>
@@ -103,70 +99,58 @@ export default function Landing() {
             <p className="mt-12 text-base text-muted-foreground">Scroll, and watch the tree grow with the story.</p>
           </Chapter>
 
-          <Chapter stage="sprout" onEnter={setStage} id="why">
+          <Chapter id="why">
             <Heading id="why" kicker="Why this matters">Stories are being lost</Heading>
             <Lede>The people who remember 1966 rarely get asked about it. The people who would love to hear rarely know to ask.</Lede>
-            <ul className="mt-10 grid gap-5">
+            <ul className="mt-14 divide-y divide-white/10 border-y border-white/10">
               {STATS.map((s, i) => (
                 <Reveal key={s.big} i={i}>
-                  <Card className="border-border/60 bg-card/70 py-0 backdrop-blur">
-                    <CardContent className="grid gap-x-8 gap-y-2 p-7 sm:grid-cols-[auto_1fr] sm:items-baseline">
-                      <p className="font-heading text-6xl text-amber">{s.big}</p>
-                      <div>
-                        <p className="text-lg leading-relaxed">{s.text}</p>
-                        <p className="mt-2 text-sm text-muted-foreground">Source: {s.source}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <div className="grid gap-x-10 gap-y-2 py-9 sm:grid-cols-[11rem_1fr] sm:items-baseline">
+                    <p className="font-heading text-7xl leading-none text-amber">{s.big}</p>
+                    <div>
+                      <p className="text-xl leading-relaxed text-foreground/90">{s.text}</p>
+                      <p className="mt-3 text-xs tracking-[0.18em] text-muted-foreground uppercase">Source · {s.source}</p>
+                    </div>
+                  </div>
                 </Reveal>
               ))}
             </ul>
           </Chapter>
 
-          <Chapter stage="sapling" onEnter={setStage} id="how">
+          <Chapter id="how">
             <Heading id="how" kicker="How it works">Four steps, one minute</Heading>
-            <ol className="mt-10 grid gap-5 sm:grid-cols-2">
+            <ol className="mt-14 grid gap-x-12 gap-y-12 sm:grid-cols-2">
               {STEPS.map((s, i) => (
                 <Reveal key={s.title} i={i}>
-                  <Card className="h-full border-border/60 bg-card/70 py-0">
-                    <CardContent className="p-7">
-                      <div className="flex items-center gap-3">
-                        <span className="grid size-12 place-items-center rounded-full bg-sky/15 text-sky ring-1 ring-sky/40"><s.icon className="size-6" aria-hidden="true" /></span>
-                        <span className="text-sm font-bold text-muted-foreground">Step {i + 1}</span>
-                      </div>
-                      <h3 className="mt-5 text-3xl">{s.title}</h3>
-                      <p className="mt-2 text-lg leading-relaxed text-foreground/80">{s.text}</p>
-                    </CardContent>
-                  </Card>
+                  <p className="font-heading text-5xl italic text-sky/80">0{i + 1}</p>
+                  <h3 className="mt-3 flex items-center gap-3 text-3xl"><s.icon className="size-6 text-sky" aria-hidden="true" />{s.title}</h3>
+                  <p className="mt-3 text-lg leading-relaxed text-foreground/75">{s.text}</p>
                 </Reveal>
               ))}
             </ol>
           </Chapter>
 
-          <Chapter stage="young_tree" onEnter={setStage} id="roots">
+          <Chapter id="roots">
             <Heading id="roots" kicker="Why “Roots”">A community’s roots are its values and its stories</Heading>
             <Lede>Lights in the branches show what has been told. Roots show who is telling. As more people join a room and more stories are shared, the roots grow stronger, so the tree can hold more.</Lede>
           </Chapter>
 
-          <Chapter stage="tree" onEnter={setStage} id="values">
+          <Chapter id="values">
             <Heading id="values" kicker="What we grow from">Six values, for everyone</Heading>
             <Lede>From the #forceforgood movement. They belong to everyone, whatever your background or belief.</Lede>
-            <ul className="mt-10 grid gap-5 sm:grid-cols-2">
+            <ul className="mt-14 grid gap-x-12 sm:grid-cols-2">
               {VALUES.map((v, i) => (
                 <Reveal key={v.word} i={i}>
-                  <Card className="h-full border-border/60 bg-card/70 py-0">
-                    <CardContent className="p-7">
-                      <p lang="ar-Latn" className="font-heading text-2xl italic text-leaf">{v.word}</p>
-                      <h3 className="mt-1 text-3xl">{v.gloss}</h3>
-                      <p className="mt-2 text-lg text-foreground/80">{v.text}</p>
-                    </CardContent>
-                  </Card>
+                  <div className="border-t border-white/10 py-7">
+                    <p className="flex items-baseline gap-3"><span lang="ar-Latn" className="font-heading text-4xl italic text-leaf">{v.word}</span><span className="text-xs tracking-[0.2em] text-muted-foreground uppercase">{v.gloss}</span></p>
+                    <p className="mt-2 text-lg leading-relaxed text-foreground/75">{v.text}</p>
+                  </div>
                 </Reveal>
               ))}
             </ul>
           </Chapter>
 
-          <Chapter stage="ancient" onEnter={setStage} id="privacy">
+          <Chapter id="privacy">
             <Heading id="privacy" kicker="Privacy and safety">Safe to tell, safe to keep</Heading>
             <ul className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">
               {PRIVACY.map((p, i) => (
@@ -192,14 +176,14 @@ function Heading({ id, kicker, children }: { id: string; kicker: string; childre
   const r = useReveal();
   return (
     <motion.div {...r}>
-      <p className="text-sm font-bold uppercase tracking-[0.2em] text-leaf">{kicker}</p>
-      <h2 id={id} className="mt-3 text-5xl md:text-6xl">{children}</h2>
+      <p className="kicker">{kicker}</p>
+      <h2 id={id} className="mt-5 max-w-[16ch] text-5xl leading-[1.02] md:text-7xl">{children}</h2>
     </motion.div>
   );
 }
 function Lede({ children }: { children: ReactNode }) {
   const r = useReveal(0.1);
-  return <motion.p {...r} className="mt-6 max-w-2xl text-xl leading-relaxed text-foreground/85">{children}</motion.p>;
+  return <motion.p {...r} className="mt-7 max-w-[38ch] text-2xl leading-relaxed text-foreground/80">{children}</motion.p>;
 }
 function Reveal({ i, children }: { i: number; children: ReactNode }) {
   const r = useReveal(0.08 * i);

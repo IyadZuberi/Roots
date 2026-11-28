@@ -152,10 +152,20 @@
     repeating-linear-gradient(90deg, rgb(90 60 20 / 0.02) 0 1px, transparent 1px 4px);
   color: var(--color-ink);
 }
-.spotlight {
-  background: radial-gradient(55% 60% at 30% 40%, rgb(63 169 255 / 0.10), transparent 70%),
-              radial-gradient(40% 50% at 80% 70%, rgb(242 165 74 / 0.06), transparent 70%);
+/* Page backdrop (portfolio language): near-black, a faint dot matrix that fades out, two soft glows. */
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(45% 50% at 28% 45%, rgb(120 200 110 / 0.09), transparent 70%),
+    radial-gradient(35% 45% at 85% 75%, rgb(242 165 74 / 0.06), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px;
+  mask-image: radial-gradient(80% 70% at 50% 40%, black, transparent 100%);
 }
+/* Mono kicker with a status dot, as on the portfolio. */
+.kicker { display: inline-flex; align-items: center; gap: .6rem; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--color-leaf); }
+.kicker::before { content: ""; width: .45rem; height: .45rem; border-radius: 999px; background: currentColor; box-shadow: 0 0 10px currentColor; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }

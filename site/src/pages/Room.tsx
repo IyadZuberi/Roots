@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronLeft, ChevronRight, Mic, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,13 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { GrowthStats, Legend, RootsMeter, toLeaves } from "@/components/Growth";
+import { GrowthStats, Legend, RootsMeter, toWords } from "@/components/Growth";
+import GrowthTree, { STAGE_FRAME } from "@/components/GrowthTree";
 import { StoryBook } from "@/components/StoryBook";
 import { YearWheel } from "@/components/YearWheel";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const Tree3D = lazy(() => import("@/components/Tree3D"));
 
 const HINT: Record<DeviceState["state"], (y: number) => string> = {
   idle: () => "Turn the dial to choose a year.",
@@ -72,15 +72,13 @@ function RoomView({ roomId, roomName, onAuthLost }: { roomId: number | string; r
 
   return (
     <div className="mx-auto max-w-7xl px-5 pb-24 pt-10">
-      <p className="text-sm font-bold uppercase tracking-[0.2em] text-leaf">Your room</p>
+      <p className="kicker">Your room</p>
       <h1 className="mt-3 text-6xl md:text-7xl">{roomName}</h1>
       <div className="mt-5"><GrowthStats g={growth} /></div>
 
       <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="grid gap-5 rounded-3xl border bg-card/50 p-5">
-          <Suspense fallback={<div className="h-[480px]" />}>
-            <Tree3D stage={growth?.stage ?? "seed"} leaves={toLeaves(stories ?? [])} label={`${roomName} tree`} className="h-[480px]" />
-          </Suspense>
+          <GrowthTree value={STAGE_FRAME[growth?.stage ?? "seed"]} words={toWords(stories ?? [])} wordsFrom={-1} label={`${roomName} tree`} className="h-[480px] rounded-2xl" />
           <Legend />
           <RootsMeter g={growth} />
         </div>

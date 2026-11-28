@@ -11,3 +11,6 @@ node_modules/
 site/node_modules/
 web/dist/
 .playwright-mcp/
+
+# editor design-tool cache
+.impeccable/

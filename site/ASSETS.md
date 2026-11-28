@@ -17,3 +17,8 @@
 - lucide-react icons (ISC), sonner toasts (MIT).
 
 No Magic UI / Aceternity code is included.
+
+## Growth frames (landing, room and community tree)
+- `src/assets/growth/source.png` — tree growth-stage illustration supplied by the project owner (28 Nov 2026). **Licence not yet confirmed: check the original source/licence before any public release.**
+- `src/assets/growth/stage0..6.png` — cut from it by `scripts/cut_growth_frames.py` (transparent, trunk-centred, ground at y=395 of 525).
+- The 3D Quaternius tree (`trees.glb`, `Tree3D.tsx`) and the hand-drawn `GrowingPlant.tsx` are no longer imported; safe to delete.

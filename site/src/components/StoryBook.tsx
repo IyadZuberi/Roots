@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, ImagePlus, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError, safeUrl, type Story } from "@/api";
@@ -9,7 +9,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { EASE } from "@/lib/motion";
 
 type Mode = "room" | "community";
 const MAX_PHOTO = 5 * 1024 * 1024;
@@ -22,9 +21,11 @@ const STATUS: Record<Story["status"], string> = {
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 /** Paper storybook, one story per spread. `jumpTo` flips to a story id (e.g. a brand new leaf). */
+const FLIP_MS = 850;
+
 export function StoryBook({ stories, mode, jumpTo, onChanged }: { stories: Story[]; mode: Mode; jumpTo?: number; onChanged?: () => void }) {
   const reduce = useReducedMotion();
-  const [[idx, dir], setPage] = useState<[number, number]>([Math.max(0, stories.length - 1), 0]);
+  const [[idx], setPage] = useState<[number, number]>([Math.max(0, stories.length - 1), 0]);
   const seen = useRef(stories.length);
 
   // clamp when stories change; open on the newest story the first time they arrive
@@ -39,7 +40,21 @@ export function StoryBook({ stories, mode, jumpTo, onChanged }: { stories: Story
     if (i >= 0) setPage(([cur]) => [i, i >= cur ? 1 : -1]);
   }, [jumpTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (i: number) => { if (i >= 0 && i < stories.length && i !== idx) setPage([i, i > idx ? 1 : -1]); };
+  // Page turn: a leaf hinged on the spine flips over; its front is the current page and its back is the
+  // next one, while the next spread is already visible underneath. Narrow screens and reduced motion swap.
+  const [turn, setTurn] = useState<{ from: number; to: number } | null>(null);
+  const flat = reduce || (typeof window !== "undefined" && !window.matchMedia("(min-width: 768px)").matches);
+  const go = (i: number) => {
+    if (turn || i < 0 || i >= stories.length || i === idx) return;
+    if (flat) { setPage([i, i > idx ? 1 : -1]); return; }
+    setTurn({ from: idx, to: i });
+  };
+  // Commit the turn when the flip ends (a timer: onAnimationComplete proved unreliable here).
+  useEffect(() => {
+    if (!turn) return;
+    const t = setTimeout(() => { setPage([turn.to, turn.to > turn.from ? 1 : -1]); setTurn(null); }, FLIP_MS);
+    return () => clearTimeout(t);
+  }, [turn]);
   const s = stories[idx];
 
   if (!s) {
@@ -56,6 +71,25 @@ export function StoryBook({ stories, mode, jumpTo, onChanged }: { stories: Story
     );
   }
 
+  const fwd = turn ? turn.to > turn.from : true;
+  const A = turn ? stories[turn.from] : s, B = turn ? stories[turn.to] : s;
+  // Under the leaf: forward shows old left + new right; backward shows new left + old right.
+  const under = turn ? (fwd ? [A, B] : [B, A]) : [s, s];
+  const corner = (side: "left" | "right") => {
+    const to = side === "left" ? idx - 1 : idx + 1;
+    if (to < 0 || to >= stories.length) return null;
+    return (
+      <button type="button" onClick={() => go(to)} aria-label={side === "left" ? "Previous story" : "Next story"}
+        className={`group absolute bottom-0 z-20 flex items-center gap-2 p-5 font-heading text-xl italic text-ink/60 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ink ${side === "left" ? "left-0" : "right-0"}`}>
+        {side === "left" && <ChevronLeft className="size-5 transition-transform group-hover:-translate-x-1" aria-hidden="true" />}
+        {stories[to].year}
+        {side === "right" && <ChevronRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />}
+        {/* the page curl */}
+        <span aria-hidden="true" className={`pointer-events-none absolute bottom-0 size-10 bg-[linear-gradient(135deg,transparent_50%,rgb(0_0_0/0.12)_50%,rgb(255_255_255/0.5)_100%)] opacity-0 transition-opacity group-hover:opacity-100 ${side === "left" ? "left-0 -scale-x-100" : "right-0"}`} />
+      </button>
+    );
+  };
+
   return (
     <section
       aria-roledescription="storybook"
@@ -68,33 +102,35 @@ export function StoryBook({ stories, mode, jumpTo, onChanged }: { stories: Story
         if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); e.stopPropagation(); go(idx + 1); }
       }}
     >
-      <div className="[perspective:2200px]">
-        <AnimatePresence mode="wait" initial={false} custom={dir}>
-          <motion.article
-            key={s.id}
-            custom={dir}
-            aria-label={`${s.year}: ${s.title}`}
-            initial={reduce ? { opacity: 0 } : { rotateY: dir >= 0 ? 70 : -70, opacity: 0, transformOrigin: dir >= 0 ? "left center" : "right center" }}
-            animate={{ rotateY: 0, opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { rotateY: dir >= 0 ? -70 : 70, opacity: 0, transformOrigin: dir >= 0 ? "left center" : "right center" }}
-            transition={{ duration: reduce ? 0.15 : 0.5, ease: EASE }}
-            drag={reduce ? false : "x"}
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.18}
-            onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 70) go(idx + (info.offset.x < 0 ? 1 : -1)); }}
-            className="grid overflow-hidden rounded-2xl shadow-2xl shadow-black/60 md:grid-cols-2"
-          >
-            <Page s={s} side="left" />
-            <Page s={s} side="right" mode={mode} onChanged={onChanged} />
-          </motion.article>
-        </AnimatePresence>
+      <div className="relative [perspective:2600px]">
+        <motion.article
+          key={flat ? s.id : "book"}
+          initial={flat && !reduce ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}
+          aria-label={`${s.year}: ${s.title}`}
+          className="relative grid overflow-hidden rounded-2xl shadow-2xl shadow-black/60 md:grid-cols-2"
+        >
+          <div className="relative grid"><Page s={under[0]} side="left" />{!turn && corner("left")}</div>
+          <div className="relative grid"><Page s={under[1]} side="right" mode={turn ? undefined : mode} onChanged={onChanged} />{!turn && corner("right")}</div>
+          {/* spine shadow */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-16 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,rgb(0_0_0/0.16),transparent)] md:block" />
+          {turn && (
+            <motion.div
+              aria-hidden="true"
+              className={`absolute inset-y-0 w-1/2 [transform-style:preserve-3d] ${fwd ? "right-0 origin-left" : "left-0 origin-right"}`}
+              initial={{ rotateY: 0 }}
+              animate={{ rotateY: fwd ? -180 : 180 }}
+              transition={{ duration: FLIP_MS / 1000, ease: [0.645, 0.045, 0.355, 1] }}
+            >
+              <div className="absolute inset-0 grid overflow-hidden [backface-visibility:hidden]"><Page s={A} side={fwd ? "right" : "left"} /></div>
+              <div className="absolute inset-0 grid overflow-hidden [backface-visibility:hidden] [transform:rotateY(180deg)]"><Page s={B} side={fwd ? "left" : "right"} /></div>
+              {/* shading that deepens as the leaf lifts */}
+              <motion.div className="pointer-events-none absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.18, 0] }} transition={{ duration: FLIP_MS / 1000 }} />
+            </motion.div>
+          )}
+        </motion.article>
       </div>
       {stories.length > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-6">
-          <Button variant="outline" size="icon-lg" className="rounded-full" aria-label="Previous story" disabled={idx <= 0} onClick={() => go(idx - 1)}><ChevronLeft className="size-6" /></Button>
-          <p className="min-w-36 text-center font-medium text-muted-foreground" aria-live="polite">Story {idx + 1} of {stories.length}</p>
-          <Button variant="outline" size="icon-lg" className="rounded-full" aria-label="Next story" disabled={idx >= stories.length - 1} onClick={() => go(idx + 1)}><ChevronRight className="size-6" /></Button>
-        </div>
+        <p className="mt-5 text-center text-sm tracking-[0.18em] text-muted-foreground uppercase" aria-live="polite">Story {idx + 1} of {stories.length}</p>
       )}
     </section>
   );

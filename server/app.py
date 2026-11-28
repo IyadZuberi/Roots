@@ -81,7 +81,8 @@ class Device:
     def send(self, obj):
         if "scr" in obj:
             obj["scr"] = obj["scr"].encode("ascii", "ignore").decode()[:120]
-        line = (json.dumps(obj) + "\n").encode("ascii", "ignore")
+        # Compact JSON (no spaces): the firmware matches "scr":" and "led":1 exactly.
+        line = (json.dumps(obj, separators=(",", ":")) + "\n").encode("ascii", "ignore")
         with self.wlock:
             if self.ser:
                 try:
@@ -402,9 +403,9 @@ def get_state():
 @app.post("/api/device/claim")
 def claim(u=Depends(me)):
     # A device can be claimed when it is free (still on the demo room), by its current room, or by a moderator.
-    if S["device_room"] not in ("demo", u["room"]["id"]) and not u["user"]["is_mod"]:
-        raise HTTPException(403, "This dial belongs to another room")
-    with lock:
+    with lock:  # check and set under one lock, so two rooms cannot both claim a free dial
+        if S["device_room"] not in ("demo", u["room"]["id"]) and not u["user"]["is_mod"]:
+            raise HTTPException(403, "This dial belongs to another room")
         S["device_room"] = u["room"]["id"]
         S["last_story_id"] = max([s["id"] for s in db.in_room(S["device_room"], 0)] or [0])
     return {"device_room": S["device_room"]}
@@ -506,17 +507,18 @@ def mod_decide(sid: int, body: Decision, _u=Depends(mod)):
 def growth(scope: str = "room", u=Depends(maybe_me)):
     if scope == "global":
         return db.growth()
-    room = u["room"]["id"] if u else S["device_room"]
-    return db.growth(room)
+    # Signed out: only the public demo room, never whichever private room holds the dial.
+    return db.growth(u["room"]["id"] if u else "demo")
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
-if (DIST / "assets").exists():
-    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
-app.mount("/web", StaticFiles(directory=ROOT / "web"), name="web")
+(DIST / "assets").mkdir(parents=True, exist_ok=True)  # built by `npm run build` in site/
+app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
 
 @app.get("/")
 def index():
     page = DIST / "index.html"
-    return FileResponse(page if page.exists() else ROOT / "web" / "index.html")
+    if not page.exists():
+        raise HTTPException(503, "Site not built yet: run `npm run build` in site/")
+    return FileResponse(page)

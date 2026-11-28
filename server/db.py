@@ -102,7 +102,7 @@ def _seed_demo_users(c):
         if len(pw) < 8 or c.execute("SELECT 1 FROM users WHERE name=?", (name,)).fetchone():
             continue
         salt = secrets.token_hex(16)
-        room_id = "demo_" + name
+        room_id = name  # demo_mod / demo_guest / demo_family: same ids the demo stories use
         c.execute("INSERT OR IGNORE INTO rooms (id,name) VALUES (?,?)", (room_id, room_name))
         c.execute("INSERT INTO users (name,pw_hash,salt,room_id,is_mod) VALUES (?,?,?,?,?)",
                   (name, _hash(pw, salt), salt, room_id, is_mod))
