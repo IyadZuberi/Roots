@@ -87,7 +87,13 @@ Hard bits solved on the day:
 
 ## Hardware
 
-_Photos of the dial go here (`docs/hardware/`)._
+<p align="center">
+  <img src="docs/hardware/dial-screen.jpg" width="80%" alt="The Roots dial: Axiometa Genesis Mini with LED button, buzzer, rotary encoder and screen showing 2001 with 'My own story' highlighted">
+</p>
+
+| Home | Turn to a year | Rolling year wheel |
+|---|---|---|
+| ![Dial home screen: ROOTS, turn the dial to begin](docs/hardware/dial-1.jpg) | ![Dial showing 2000](docs/hardware/dial-2.jpg) | ![Dial showing 2001](docs/hardware/dial-3.jpg) |
 
 | Port | Module | Role |
 |---|---|---|
