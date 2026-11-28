@@ -12,7 +12,7 @@ A working live demo: dial → year → own story / world fact → record → lea
 - ElevenLabs TTS + STT 200, Mistral 200, Parallel search 200, VEED key authenticates (404 on probe routes, not 401). No VEED video rendered (costs credit).
 - 76 cited facts cached in static/facts.json (1945–2020).
 - Accounts, rooms, sharing, photo upload, moderation queue, growth endpoint: tested via TestClient.
-- Demo accounts: env-gated (`ENABLE_DEMO_ACCOUNTS=1` + passwords in .env). Room-id bug fixed (users now point at demo_mod / demo_guest / demo_family).
+- Demo accounts: env-gated (`ENABLE_DEMO_ACCOUNTS=1` + passwords in .env). Room-id bug fixed (users now point at demo_mod / demo_family (guest account removed)).
 - Old vanilla UI in web/ removed; the React build in web/dist is the only site.
 
 ## Open / not verified

@@ -150,7 +150,7 @@ The website mirrors this on the keyboard: arrows turn, Enter clicks, Space toggl
 
 ## Demo accounts
 
-Off by default. Set in `.env`: `ENABLE_DEMO_ACCOUNTS=1` and `DEMO_MOD_PASSWORD`, `DEMO_GUEST_PASSWORD`, `DEMO_FAMILY_PASSWORD` (8+ characters each). Accounts: `demo_mod` (moderator), `demo_guest`, `demo_family`. The server binds to 127.0.0.1 only.
+Off by default. Set in `.env`: `ENABLE_DEMO_ACCOUNTS=1` and `DEMO_MOD_PASSWORD`, `DEMO_FAMILY_PASSWORD` (8+ characters each). Accounts: `demo_family` (the family room: every sample story lives here) and `demo_mod` (moderator: approves shared stories and photos). The server binds to 127.0.0.1 only.
 
 ## Prefetch the year facts
 

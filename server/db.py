@@ -88,7 +88,6 @@ def conn():
 # The server binds to 127.0.0.1 only, so these are reachable from this laptop alone.
 DEMO_ACCOUNTS = [
     ("demo_mod", "DEMO_MOD_PASSWORD", "Moderator room", 1),
-    ("demo_guest", "DEMO_GUEST_PASSWORD", "Guest room", 0),
     ("demo_family", "DEMO_FAMILY_PASSWORD", "Khan family", 0),
 ]
 
@@ -102,7 +101,7 @@ def _seed_demo_users(c):
         if len(pw) < 8 or c.execute("SELECT 1 FROM users WHERE name=?", (name,)).fetchone():
             continue
         salt = secrets.token_hex(16)
-        room_id = name  # demo_mod / demo_guest / demo_family: same ids the demo stories use
+        room_id = name  # demo_mod / demo_family: same ids the demo stories use
         c.execute("INSERT OR IGNORE INTO rooms (id,name) VALUES (?,?)", (room_id, room_name))
         c.execute("INSERT INTO users (name,pw_hash,salt,room_id,is_mod) VALUES (?,?,?,?,?)",
                   (name, _hash(pw, salt), salt, room_id, is_mod))
@@ -120,18 +119,17 @@ DEMO_STORIES = [
      "We played kick the tin and marbles until the streetlights came on. Nobody had much, but everybody played."),
     ("demo_family", "Grandad", 1972, "A hard winter at the mill", "hardship", "Keep going and ask for help", "personal",
      "The mill closed for three months. We got by with the allotment and neighbours sharing what they had."),
-    ("demo_guest", "Student", 2014, "First year at college", "school", "Find your people early", "personal",
+    ("demo_family", "Grandson", 2014, "First year at college", "school", "Find your people early", "personal",
      "I did not know anyone on my first day. A flatmate asked me to help with a project and we are still friends."),
-    ("demo_guest", "Student", 2019, "Volunteering on the Saturday shift", "community", "Give time, get more back", "personal",
+    ("demo_family", "Grandson", 2019, "Volunteering on the Saturday shift", "community", "Give time, get more back", "personal",
      "Every Saturday we cooked for the food bank. I learned more about my city in that kitchen than in any lecture."),
-    ("demo_mod", "Aunt", 1991, "My first job and first pay", "work", "Save a little from every pay", "personal",
+    ("demo_family", "Aunt", 1991, "My first job and first pay", "work", "Save a little from every pay", "personal",
      "I worked the till at the corner shop. Mum taught me to put a little aside every week, even when it felt small."),
 ]
 
 
 def _seed_demo_stories(c):
-    for room_id, room_name in [("demo_family", "Khan family"), ("demo_guest", "Guest room"),
-                               ("demo_mod", "Moderator room")]:
+    for room_id, room_name in [("demo_family", "Khan family"), ("demo_mod", "Moderator room")]:
         c.execute("INSERT OR IGNORE INTO rooms (id,name) VALUES (?,?)", (room_id, room_name))
     for room, persona, year, title, theme, lesson, kind, transcript in DEMO_STORIES:
         if c.execute("SELECT 1 FROM stories WHERE room_id=? AND title=?", (room, title)).fetchone():
