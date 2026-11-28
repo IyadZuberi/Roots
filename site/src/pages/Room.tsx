@@ -160,6 +160,12 @@ function DialPanel({ roomId, onStory }: { roomId: number | string; onStory: () =
   };
 
   const mine = st?.device_room != null && String(st.device_room) === String(roomId);
+  // A free dial (still on the shared demo room) joins this room as soon as you open it,
+  // so stories you tell land in your own book instead of the invisible demo room.
+  const autoClaimed = useRef(false);
+  useEffect(() => {
+    if (st?.device_room === "demo" && !autoClaimed.current) { autoClaimed.current = true; claim(); }
+  }, [st?.device_room]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = st ? pipeStep(st.state) : -1;
   const max = st?.max_talk_s || 25;
   const secs = Math.min(max, Math.max(0, st?.listening_s ?? 0));

@@ -14,3 +14,4 @@ web/dist/
 
 # editor design-tool cache
 .impeccable/
+brag-output*/
