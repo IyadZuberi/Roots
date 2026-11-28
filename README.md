@@ -37,6 +37,17 @@ The people who remember 1966 rarely get asked about it, and the people who would
 4. **A leaf grows.** Speech becomes a page in the family's storybook and a word on their tree. The tree grows from seed to fruit tree as stories are added, and its roots strengthen as more people share.
 5. **Share, safely.** A family can send a story to the community book. A moderator reads it first, and flagged stories are held with a general note only.
 
+### Use cases
+
+| Who | Room | What happens |
+|---|---|---|
+| **A family** | Private family room | Grandad turns to 1971 and tells how he met grandma in a café. Grandchildren read it in the family book, years later. |
+| **A care home** | One room per home | Residents tell stories at a shared dial during activity time. Visiting school pupils read and ask questions. Staff moderate. |
+| **A community or faith group** | Group room | Elders record the group's history: arriving in the UK, first jobs, the old mill. The best stories go to the community book. |
+| **A student project** | Classroom room | Students interview older relatives with the dial's year prompts and build a class tree. |
+
+Every room starts private. Only stories a family chooses to share, and a moderator approves, reach the public community book.
+
 | Scroll to grow: seed | ...sprout, with sources | ...fruit tree, with story words |
 |---|---|---|
 | ![Landing, seed](docs/screenshots/landing-seed.png) | ![Landing, growing](docs/screenshots/landing-growing.png) | ![Landing, tree](docs/screenshots/landing-tree.png) |
