@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roots — turn the dial, pass it on</title>
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <main class="room">
+    <section class="tree-wrap" aria-label="Story tree">
+      <header class="brand">
+        <h1>Roots</h1>
+        <p>Turn the dial. Pass it on.</p>
+      </header>
+      <svg id="tree" viewBox="0 0 1200 1000" role="group" aria-label="Family and community story tree"></svg>
+      <p id="empty" class="empty" hidden>The first leaf is waiting. Turn the dial.</p>
+      <ul class="legend" aria-label="Leaf colours">
+        <li><span class="dot world"></span>The world</li>
+        <li><span class="dot personal"></span>Our own story</li>
+        <li><span class="dot review"></span>Waiting for a person to read</li>
+      </ul>
+    </section>
+
+    <aside class="panel" aria-live="polite">
+      <div class="year-block">
+        <p class="eyebrow" id="eyebrow">Turn the dial</p>
+        <p class="year" id="year">1966</p>
+      </div>
+
+      <div class="choose" id="choose" hidden>
+        <div class="opt" data-m="own"><b>My own story</b><small>A song, a place, a lesson you'd pass on</small></div>
+        <div class="opt" data-m="world"><b>The world in <span class="cy"></span></b><small>What happened, and what you remember of it</small></div>
+        <p class="choose-hint">Turn the dial to pick · click to choose · hold to start again</p>
+      </div>
+
+      <article class="fact" id="fact" hidden>
+        <p class="fact-text" id="fact-text"></p>
+        <p class="fact-src" id="fact-src"></p>
+      </article>
+
+      <p class="prompt" id="prompt"></p>
+      <ul class="hints" id="hints"></ul>
+
+      <ol class="pipeline" id="pipeline" aria-label="Progress">
+        <li data-step="listening"><span class="pip"></span>Listening</li>
+        <li data-step="writing"><span class="pip"></span>Writing it down</li>
+        <li data-step="leaf"><span class="pip"></span>A leaf grows</li>
+      </ol>
+      <div class="meter" id="meter" hidden><div id="meter-fill"></div></div>
+
+      <div class="chips">
+        <span class="chip" id="persona-chip">Telling: Guest</span>
+        <span class="chip" id="device-chip">Dial offline — keyboard active</span>
+      </div>
+      <p class="keys">Dial: turn · click · hold to restart &nbsp;·&nbsp; Light button: start / stop recording</p>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="reconnect" id="reconnect" hidden>Reconnecting…</div>
+
+  <div class="scrim" id="scrim" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="card-title" tabindex="-1" id="card">
+      <p class="card-meta" id="card-meta"></p>
+      <h2 id="card-title"></h2>
+      <p class="review" id="card-review" hidden></p>
+      <blockquote id="card-lesson"></blockquote>
+      <p class="transcript" id="card-transcript"></p>
+      <p class="note" id="card-note"></p>
+      <div class="card-actions">
+        <label class="switch"><input type="checkbox" role="switch" id="card-share"> Share with the community</label>
+        <span id="del-wrap"><button id="card-del" class="ghost">Delete story</button></span>
+        <button id="card-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <video id="video" class="video" hidden playsinline></video>
+  <script src="/web/app.js"></script>
+</body>
+</html>
