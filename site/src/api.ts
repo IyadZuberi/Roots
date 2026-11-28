@@ -61,7 +61,22 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+// Hosted copy (e.g. Vercel) has no Python server: read the community book from a bundled snapshot
+// (public/snapshot.json) and explain that accounts and the dial run on the local server.
+const HOSTED = typeof location !== "undefined" && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+let snap: Promise<{ stories: unknown; growth: unknown }> | null = null;
+async function hosted<T>(path: string, init: RequestInit): Promise<T> {
+  if ((init.method ?? "GET") === "GET" && path.includes("scope=global")) {
+    snap ??= fetch("/snapshot.json").then((r) => r.json());
+    const s = await snap;
+    return (path.startsWith("/api/growth") ? s.growth : s.stories) as T;
+  }
+  if (path === "/api/me") throw new ApiError(401, "Not signed in");
+  throw new ApiError(503, "Sign-in, rooms and the dial run on the local Roots server. This online copy shows the landing page and the community book.");
+}
+
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (HOSTED) return hosted<T>(path, init);
   const headers: Record<string, string> = {};
   if (init.body && !(init.body instanceof FormData)) headers["Content-Type"] = "application/json";
   let r: Response;
