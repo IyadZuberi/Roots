@@ -26,7 +26,7 @@ from server import db, llm  # imported after load_dotenv so keys are in the envi
 
 YMIN, YMAX, YDEFAULT = 1930, 2025, 1966
 SR = 16000
-MAX_TALK_S, MIN_TALK_S, IDLE_S = 25.0, 1.0, 90.0
+MAX_TALK_S, MIN_TALK_S, IDLE_S = 60.0, 1.0, 120.0  # 60 s fits a full story (demo audio is 47 s)
 BUSY = ("transcribing", "structuring")
 STATIC = ROOT / "static"
 AUDIO = STATIC / "audio"

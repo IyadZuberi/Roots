@@ -28,7 +28,7 @@ def fallback(year, reason="auto-check unavailable"):
             "safe": False, "needs_review_reason": reason}
 
 
-def stt(wav_bytes, timeout=12):
+def stt(wav_bytes, timeout=30):  # long stories (up to 60 s) need more than 12 s
     """Returns transcript text, or '' on any failure."""
     key = os.getenv("ELEVENLABS_API_KEY")
     if not key:

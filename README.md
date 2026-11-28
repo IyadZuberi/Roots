@@ -132,7 +132,7 @@ Port layout found by the pin test (`firmware/portscan`, `firmware/enctest`): P1 
 |---|---|
 | Turn | Change year (rolling wheel) / switch menu option |
 | Click | Choose the year, then the option |
-| Light button | Start / stop recording (LED on while recording, 25 s max) |
+| Light button | Start / stop recording (LED on while recording, 60 s max) |
 | Hold (0.7 s) | Back to the Roots home screen |
 
 The website mirrors this on the keyboard: arrows turn, Enter clicks, Space toggles recording.
