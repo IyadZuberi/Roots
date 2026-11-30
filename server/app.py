@@ -309,15 +309,27 @@ def save_voice(sid, wav_bytes):
         print("voice not saved:", type(e).__name__)
 
 
+def voice_expired(path, s):
+    return not s["keep_audio"] and path.stat().st_mtime < time.time() - VOICE_DAYS * 86400
+
+
+def purge_voices_hourly():
+    while True:
+        try:
+            purge_voices()
+        except Exception as e:  # never let a bad file stop retention
+            print("voice purge failed:", type(e).__name__)
+        time.sleep(3600)
+
+
 def purge_voices():
     """Delete recordings older than VOICE_DAYS unless the family chose to keep them."""
     if not VOICE_DIR.exists():
         return
-    cutoff = time.time() - VOICE_DAYS * 86400
     for f in VOICE_DIR.glob("*.wav"):
         sid = int(f.stem) if f.stem.isdigit() else None
         s = db.get(sid) if sid else None
-        if s is None or (not s["keep_audio"] and f.stat().st_mtime < cutoff):
+        if s is None or voice_expired(f, s):
             f.unlink(missing_ok=True)
             if s:
                 db.update(sid, audio_url=None)
@@ -348,7 +360,7 @@ def startup():
     if os.getenv("ROOTS_COM"):
         threading.Thread(target=dev.run, daemon=True).start()
     threading.Thread(target=ticker, daemon=True).start()
-    purge_voices()  # drop expired recordings on every start
+    threading.Thread(target=purge_voices_hourly, daemon=True).start()  # 7-day retention, checked hourly
 
 
 @app.middleware("http")
@@ -492,7 +504,7 @@ def voice(sid: int, u=Depends(maybe_me)):
     path = VOICE_DIR / f"{sid}.wav"
     own = u and s and s["room_id"] == u["room"]["id"]
     public = s and s["status"] == "approved" and s["keep_audio"]
-    if not s or not path.exists() or not (own or public):
+    if not s or not path.exists() or not (own or public) or voice_expired(path, s):
         raise HTTPException(404)
     return FileResponse(path, media_type="audio/wav")
 

@@ -113,7 +113,7 @@ Website (React + shadcn/ui + motion)         <--- /api ------------ |-- SQLite: 
 ```
 
 - The server owns the state machine; the dial only reports turns and presses, so the dial, keyboard and website all drive the same flow.
-- The teller's recording is kept privately for 7 days, then deleted the next time the server starts (or kept for good, if the family ticks "Keep my voice"). Each page offers their real voice or an AI read-aloud (ElevenLabs). Recordings and read-aloud files live in `data/`, are never publicly served, and are only returned to the story's own room (or to the public once a kept story is approved).
+- The teller's recording is kept privately for 7 days, then deleted (checked hourly, and never served once expired) (or kept for good, if the family ticks "Keep my voice"). Each page offers their real voice or an AI read-aloud (ElevenLabs). Recordings and read-aloud files live in `data/`, are never publicly served, and are only returned to the story's own room (or to the public once a kept story is approved).
 - Stories the safety check flags are held for a person to review, with a general note only.
 
 ## Run it (Windows)
