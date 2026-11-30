@@ -132,7 +132,8 @@ def _seed_demo_stories(c):
     for room_id, room_name in [("demo_family", "Khan family"), ("demo_mod", "Moderator room")]:
         c.execute("INSERT OR IGNORE INTO rooms (id,name) VALUES (?,?)", (room_id, room_name))
     for room, persona, year, title, theme, lesson, kind, transcript in DEMO_STORIES:
-        if c.execute("SELECT 1 FROM stories WHERE room_id=? AND title=?", (room, title)).fetchone():
+        # match on title in ANY room: a sample story moved out of its room must not be re-seeded
+        if c.execute("SELECT 1 FROM stories WHERE title=? AND source='seed'", (title,)).fetchone():
             continue
         c.execute("INSERT INTO stories (room_id,persona,year,title,theme,lesson,kind,transcript,safe,"
                   "moderation_note,status,source) VALUES (?,?,?,?,?,?,?,?,1,'',?,'seed')",
@@ -247,7 +248,7 @@ def get(sid):
 
 
 def update(sid, **fields):
-    keys = [k for k in fields if k in ("status", "photo_url", "funding_url", "keep_audio")]
+    keys = [k for k in fields if k in ("status", "photo_url", "funding_url", "keep_audio", "audio_url")]
     if keys:
         with conn() as c:
             c.execute(f"UPDATE stories SET {','.join(k + '=?' for k in keys)} WHERE id=?",

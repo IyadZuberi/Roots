@@ -21,6 +21,14 @@ const GROUND = "75.24%"; // ground line as a share of frame height (395 / 525)
 const ZOOM = [2.05, 1.9, 1.62, 1.36, 1.16, 1.04, 1];
 
 export const FRAME_LABEL = ["Seed", "Sprout", "Seedling", "Sapling", "Young tree", "In blossom", "Bearing fruit"];
+// Each story grows the tree a visible step: 0 seed, 1 seedling, 2 sapling, 3-4 young tree, 5-7 blossom, 8+ fruit.
+const STEPS: [number, number][] = [[0, 0], [1, 2], [2, 3], [3, 4], [5, 5], [8, 6]]; // [min stories, frame]
+export const frameFor = (n: number) => STEPS.reduce((f, [min, fr]) => (n >= min ? fr : f), 0);
+/** Stories still needed for the next frame, and its name; null when fully grown. */
+export function nextGrowth(n: number): { need: number; label: string } | null {
+  const next = STEPS.find(([min]) => min > n);
+  return next ? { need: next[0] - n, label: FRAME_LABEL[next[1]] } : null;
+}
 export const STAGE_FRAME: Record<Stage, number> = { seed: 0, sprout: 1, sapling: 3, young_tree: 4, tree: 5, ancient: 6 };
 
 export type WordTone = "personal" | "world" | "held";

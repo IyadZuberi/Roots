@@ -63,7 +63,7 @@ export class ApiError extends Error {
 
 // Hosted copy (e.g. Vercel) has no Python server: read the community book from a bundled snapshot
 // (public/snapshot.json) and explain that accounts and the dial run on the local server.
-const HOSTED = typeof location !== "undefined" && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+export const HOSTED = typeof location !== "undefined" && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 let snap: Promise<{ stories: unknown; growth: unknown }> | null = null;
 async function hosted<T>(path: string, init: RequestInit): Promise<T> {
   if ((init.method ?? "GET") === "GET" && path.includes("scope=global")) {
@@ -117,6 +117,7 @@ export const api = {
     fd.append("file", file);
     return req<Story>(`/api/stories/${id}/photo`, { method: "POST", body: fd });
   },
+  keepVoice: (id: number, keep: boolean) => req<Story>(`/api/stories/${id}/voice`, json("POST", { keep })),
   remove: (id: number) => req<void>(`/api/stories/${id}`, { method: "DELETE" }),
   queue: () => req<Story[]>("/api/mod/queue"),
   moderate: (id: number, approve: boolean) => req<Story>(`/api/mod/${id}`, json("POST", { approve })),

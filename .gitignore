@@ -15,3 +15,6 @@ web/dist/
 # editor design-tool cache
 .impeccable/
 brag-output*/
+static/tts/
+static/uploads/
+static/videos/

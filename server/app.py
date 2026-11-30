@@ -24,7 +24,7 @@ load_dotenv(ROOT / ".env")
 
 from server import db, llm  # imported after load_dotenv so keys are in the environment
 
-YMIN, YMAX, YDEFAULT = 1930, 2025, 1966
+YMIN, YMAX, YDEFAULT = 1930, 2026, 1966
 SR = 16000
 MAX_TALK_S, MIN_TALK_S, IDLE_S = 60.0, 1.0, 120.0  # 60 s fits a full story (demo audio is 47 s)
 BUSY = ("transcribing", "structuring")
@@ -238,10 +238,8 @@ def handle(ev):
                     enter_fact()
             elif st == "choose_own":
                 enter_fact()
-            elif st == "fact":
-                start_listening()
-            elif st == "listening":
-                stop_listening()
+            # fact / listening: the knob click does nothing. Only the light button records,
+            # so an extra or bouncy click can never start (or cut off) a recording.
         elif kind == "talk":  # light button: each press toggles recording
             if st == "listening":
                 stop_listening()
@@ -288,12 +286,41 @@ def work(wav_bytes, year, persona, mode, prompt, room):
     s = llm.structure(year, persona, text)
     s["kind"] = "world" if mode == "world" else "personal"  # the teller chose it on the dial
     sid = db.add(room, persona, year, s, text, prompt)
+    save_voice(sid, wav_bytes)
     with lock:
         S["last_story_id"] = sid
         set_state("leaf")
         dev.send({"scr": f"{year}|{s['title']}|{s['lesson']}"})
         dev.send({"tone": "chime"})
     play("chime")
+
+
+# The teller's own voice: kept privately for VOICE_DAYS, or for good if the family ticks "Keep my voice".
+VOICE_DIR = ROOT / "data" / "voice"  # never publicly mounted; served only by /voice, which checks access
+VOICE_DAYS = 7
+
+
+def save_voice(sid, wav_bytes):
+    try:
+        VOICE_DIR.mkdir(parents=True, exist_ok=True)
+        (VOICE_DIR / f"{sid}.wav").write_bytes(wav_bytes)
+        db.update(sid, audio_url=f"/api/stories/{sid}/voice")
+    except OSError as e:
+        print("voice not saved:", type(e).__name__)
+
+
+def purge_voices():
+    """Delete recordings older than VOICE_DAYS unless the family chose to keep them."""
+    if not VOICE_DIR.exists():
+        return
+    cutoff = time.time() - VOICE_DAYS * 86400
+    for f in VOICE_DIR.glob("*.wav"):
+        sid = int(f.stem) if f.stem.isdigit() else None
+        s = db.get(sid) if sid else None
+        if s is None or (not s["keep_audio"] and f.stat().st_mtime < cutoff):
+            f.unlink(missing_ok=True)
+            if s:
+                db.update(sid, audio_url=None)
 
 
 def ticker():
@@ -321,6 +348,7 @@ def startup():
     if os.getenv("ROOTS_COM"):
         threading.Thread(target=dev.run, daemon=True).start()
     threading.Thread(target=ticker, daemon=True).start()
+    purge_voices()  # drop expired recordings on every start
 
 
 @app.middleware("http")
@@ -436,6 +464,49 @@ def stories(scope: str = "room", since: int = 0, u=Depends(maybe_me)):
     return db.in_room(u["room"]["id"], max(0, since))
 
 
+TTS_DIR = ROOT / "data" / "tts"  # NOT under /static: only /listen (which checks access) serves these
+
+
+@app.get("/api/stories/{sid}/listen")
+def listen(sid: int, u=Depends(maybe_me)):
+    """ElevenLabs reads the story aloud. Approved stories are public; others only for their own room.
+    Generated once, cached in data/tts/<id>.mp3 (never publicly mounted)."""
+    s = db.get(sid)
+    if not s or (s["status"] != "approved" and not (u and s["room_id"] == u["room"]["id"])):
+        raise HTTPException(404)
+    path = TTS_DIR / f"{sid}.mp3"
+    if not path.exists():
+        text = f"{s['title']}. {s['year']}. {s['transcript']}" + (f" The lesson: {s['lesson']}." if s.get("lesson") else "")
+        audio = llm.tts(text)
+        if not audio:
+            raise HTTPException(503, "Reading aloud is unavailable right now")
+        TTS_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(audio)
+    return FileResponse(path, media_type="audio/mpeg")
+
+
+@app.get("/api/stories/{sid}/voice")
+def voice(sid: int, u=Depends(maybe_me)):
+    """The teller's real recording. Own room always; the public only if shared, approved and kept."""
+    s = db.get(sid)
+    path = VOICE_DIR / f"{sid}.wav"
+    own = u and s and s["room_id"] == u["room"]["id"]
+    public = s and s["status"] == "approved" and s["keep_audio"]
+    if not s or not path.exists() or not (own or public):
+        raise HTTPException(404)
+    return FileResponse(path, media_type="audio/wav")
+
+
+class KeepVoice(BaseModel):
+    keep: bool
+
+
+@app.post("/api/stories/{sid}/voice")
+def keep_voice(sid: int, body: KeepVoice, u=Depends(me)):
+    _own(sid, u)
+    return db.update(sid, keep_audio=int(body.keep))
+
+
 def _own(sid, u):
     s = db.get(sid)
     if not s or s["room_id"] != u["room"]["id"]:
@@ -477,6 +548,8 @@ async def photo(sid: int, file: UploadFile = File(...), u=Depends(me)):
 def delete(sid: int, u=Depends(me)):
     if not db.delete(u["room"]["id"], sid):
         raise HTTPException(404)
+    (TTS_DIR / f"{sid}.mp3").unlink(missing_ok=True)  # drop the read-aloud cache with the story
+    (VOICE_DIR / f"{sid}.wav").unlink(missing_ok=True)  # and the teller's recording
     return Response(status_code=204)
 
 

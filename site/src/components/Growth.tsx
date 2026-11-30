@@ -1,7 +1,7 @@
 import type { Growth, Story } from "@/api";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import type { TreeWord } from "@/components/GrowthTree";
+import { FRAME_LABEL, frameFor, type TreeWord } from "@/components/GrowthTree";
 
 export const STAGE_LABEL: Record<Growth["stage"], string> = {
   seed: "Seed", sprout: "Sprout", sapling: "Sapling", young_tree: "Young tree", tree: "Tree", ancient: "Ancient tree",
@@ -20,7 +20,7 @@ export function GrowthStats({ g }: { g: Growth | null }) {
   );
   return (
     <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <li><Badge className="rounded-full bg-leaf/15 px-4 py-1.5 text-base text-leaf ring-1 ring-leaf/40">{STAGE_LABEL[g.stage]}</Badge></li>
+      <li><Badge className="rounded-full bg-leaf/15 px-4 py-1.5 text-base text-leaf ring-1 ring-leaf/40">{FRAME_LABEL[frameFor(g.stories)]}</Badge></li>
       {item(g.stories, "story", "stories")}
       {item(g.people, "person", "people")}
       {item(g.years_covered, "year", "years")}

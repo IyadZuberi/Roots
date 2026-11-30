@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, ImagePlus, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { api, ApiError, safeUrl, type Story } from "@/api";
+import { api, ApiError, safeUrl, type Story, HOSTED } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -168,7 +168,30 @@ function Page({ s, side, mode, onChanged }: { s: Story; side: "left" | "right"; 
       {photo && <img src={photo} alt={`Photo for “${s.title}”`} loading="lazy" className="max-h-72 w-full rotate-[-0.6deg] rounded-sm border-8 border-[#fffaf0] object-cover shadow-md" />}
       {s.prompt && <p className="text-base italic text-ink/70">{s.prompt}</p>}
       <p className="font-heading text-2xl leading-relaxed">{s.transcript || "No words were caught this time."}</p>
-      {audio && <audio controls preload="none" src={audio} aria-label="Listen to the teller" className="w-full" />}
+      {!HOSTED && (
+        // A story video, if one was made for this story (static/videos/<id>.mp4); hidden when there is none.
+        <video controls preload="metadata" src={`/static/videos/${s.id}.mp4`} aria-label={`Video: “${s.title}”`}
+          className="w-full rounded-md shadow-md" onError={(e) => e.currentTarget.remove()} />
+      )}
+      {!HOSTED && (audio || s.transcript) && (
+        <div className="grid gap-3">
+          {audio && (
+            <figure className="grid gap-1.5">
+              <figcaption className="text-xs font-bold tracking-[0.14em] text-ink/60 uppercase">
+                Their voice · {s.keep_audio ? "kept" : "saved for 7 days"}
+              </figcaption>
+              <audio controls preload="none" src={audio} aria-label={`The teller's own voice: “${s.title}”`} className="w-full" />
+            </figure>
+          )}
+          {s.transcript && (
+            <figure className="grid gap-1.5">
+              <figcaption className="text-xs font-bold tracking-[0.14em] text-ink/60 uppercase">AI voice · read aloud by ElevenLabs</figcaption>
+              <audio controls preload="none" src={`/api/stories/${s.id}/listen`} aria-label={`“${s.title}” read aloud by an AI voice`} className="w-full" />
+            </figure>
+          )}
+          {mode === "room" && audio && <KeepVoice s={s} onChanged={onChanged} />}
+        </div>
+      )}
       <div className="mt-auto pt-4">
         {mode === "room" ? <RoomActions s={s} onChanged={onChanged} /> : fund && (
           <Button asChild size="lg" className="bg-ink text-paper hover:bg-ink/85">
@@ -177,6 +200,22 @@ function Page({ s, side, mode, onChanged }: { s: Story; side: "left" | "right"; 
         )}
       </div>
     </div>
+  );
+}
+
+function KeepVoice({ s, onChanged }: { s: Story; onChanged?: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    setBusy(true);
+    try { await api.keepVoice(s.id, !s.keep_audio); toast.success(s.keep_audio ? "Their voice will be removed after 7 days." : "Their voice is kept with this story."); onChanged?.(); }
+    catch (e) { toast.error(e instanceof ApiError ? e.message : "Couldn’t change that."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <label className="flex cursor-pointer items-center gap-3 text-base font-semibold text-ink/80">
+      <input type="checkbox" className="size-5 accent-[#8a5a1c]" checked={!!s.keep_audio} disabled={busy} onChange={toggle} />
+      Keep my voice with this story
+    </label>
   );
 }
 

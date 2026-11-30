@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { GrowthStats, Legend, RootsMeter, toWords } from "@/components/Growth";
-import GrowthTree, { STAGE_FRAME } from "@/components/GrowthTree";
+import GrowthTree, { FRAME_LABEL, frameFor, nextGrowth } from "@/components/GrowthTree";
 import { StoryBook } from "@/components/StoryBook";
 import { YearWheel } from "@/components/YearWheel";
 import { useSession } from "@/lib/session";
@@ -52,6 +52,7 @@ export default function Room() {
 function RoomView({ roomId, roomName, onAuthLost }: { roomId: number | string; roomName: string; onAuthLost: () => void }) {
   const [stories, setStories] = useState<Story[] | null>(null);
   const [growth, setGrowth] = useState<Growth | null>(null);
+  const lastFrame = useRef(-1);
   const [jumpTo, setJumpTo] = useState<number>();
   const [listErr, setListErr] = useState("");
   const maxId = useRef(-1);
@@ -62,6 +63,9 @@ function RoomView({ roomId, roomName, onAuthLost }: { roomId: number | string; r
       const newest = s.reduce((m, x) => Math.max(m, x.id), 0);
       if (maxId.current >= 0 && newest > maxId.current) { setJumpTo(newest); toast.success("A new leaf has grown. The storybook has turned to it."); }
       maxId.current = Math.max(maxId.current, newest);
+      const before = lastFrame.current, now = frameFor(g.stories);
+      if (before >= 0 && now > before) toast.success(`Your tree grew: ${FRAME_LABEL[before]} → ${FRAME_LABEL[now]}`);
+      lastFrame.current = now;
       setStories(s); setGrowth(g); setListErr("");
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { onAuthLost(); return; }
@@ -78,7 +82,15 @@ function RoomView({ roomId, roomName, onAuthLost }: { roomId: number | string; r
 
       <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="grid gap-5 rounded-3xl border bg-card/50 p-5">
-          <GrowthTree value={STAGE_FRAME[growth?.stage ?? "seed"]} words={toWords(stories ?? [])} wordsFrom={-1} label={`${roomName} tree`} className="h-[480px] rounded-2xl" />
+          <GrowthTree value={frameFor(growth?.stories ?? 0)} words={toWords(stories ?? [])} wordsFrom={-1} label={`${roomName} tree, ${FRAME_LABEL[frameFor(growth?.stories ?? 0)].toLowerCase()}`} className="h-[480px] rounded-2xl" />
+          {growth && (() => {
+            const nx = nextGrowth(growth.stories);
+            return (
+              <p className="text-base text-muted-foreground" aria-live="polite">
+                {nx ? <><span className="font-semibold text-foreground">{nx.need} more {nx.need === 1 ? "story" : "stories"}</span> to grow into <span className="font-heading text-lg italic text-amber">{nx.label}</span></> : "Fully grown. Every new story still adds a word to the tree."}
+              </p>
+            );
+          })()}
           <Legend />
           <RootsMeter g={growth} />
         </div>
@@ -141,7 +153,6 @@ function DialPanel({ roomId, onStory }: { roomId: number | string; onStory: () =
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); sim({ ev: "turn", d: e.key === "ArrowLeft" ? -1 : 1 }); }
       else if (e.key === "Enter") { e.preventDefault(); sim({ ev: "press" }); }
       else if (e.key === "Backspace") { e.preventDefault(); sim({ ev: "long" }); }
-      else if (e.key === " ") { e.preventDefault(); if (!e.repeat) talk(!talkingRef.current); }
       else if (e.key === "Escape" && !e.repeat) esc = window.setTimeout(() => sim({ ev: "long" }), 600);
     };
     const up = (e: KeyboardEvent) => { if (e.key === "Escape") window.clearTimeout(esc); };
@@ -274,7 +285,7 @@ function DialPanel({ roomId, onStory }: { roomId: number | string; onStory: () =
             <Mic /> {talking ? "Release to stop" : "Hold to talk"}
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">Keyboard: ← → turn · Enter press · Backspace back · Space talk on/off</p>
+        <p className="text-sm text-muted-foreground">Keyboard: ← → turn · Enter press · Backspace back · record with the light button or the mic button</p>
       </CardContent>
     </Card>
   );

@@ -78,7 +78,7 @@ Hard bits solved on the day:
 **Originality.** Memory apps are screen-first and solo. Roots is a shared physical object, prompted by the year rather than by a blank page. Each room grows a living tree whose roots are its people, and only moderated stories reach the public book.
 
 **Works live, and what's mocked.**
-- **Live:** the dial, recording, ElevenLabs speech-to-text, Mistral titling and safety, the storybook, the tree, accounts and moderation.
+- **Live:** the dial, recording, ElevenLabs speech-to-text, Mistral titling and safety, ElevenLabs read-aloud of each story, the storybook, the tree, accounts and moderation.
 - **Pre-fetched:** the "world in {year}" facts (1945–2020) come from Parallel web search ahead of time, so the demo doesn't wait on search. Each one is cited.
 - **Seeded:** the sample stories in the demo rooms are scripted.
 - **Laptop does the work:** the laptop's microphone records, and the laptop runs the server. The dial talks to it over USB.
@@ -113,7 +113,7 @@ Website (React + shadcn/ui + motion)         <--- /api ------------ |-- SQLite: 
 ```
 
 - The server owns the state machine; the dial only reports turns and presses, so the dial, keyboard and website all drive the same flow.
-- Raw audio stays in memory and is dropped after transcription.
+- The teller's recording is kept privately for 7 days, then deleted the next time the server starts (or kept for good, if the family ticks "Keep my voice"). Each page offers their real voice or an AI read-aloud (ElevenLabs). Recordings and read-aloud files live in `data/`, are never publicly served, and are only returned to the story's own room (or to the public once a kept story is approved).
 - Stories the safety check flags are held for a person to review, with a general note only.
 
 ## Run it (Windows)
@@ -155,7 +155,7 @@ Port layout found by the pin test (`firmware/portscan`, `firmware/enctest`): P1 
 | Light button | Start / stop recording (LED on while recording, 60 s max) |
 | Hold (0.7 s) | Back to the Roots home screen |
 
-The website mirrors this on the keyboard: arrows turn, Enter clicks, Space toggles recording.
+The website mirrors this on the keyboard: arrows turn, Enter clicks; record with the light button or the mic button on My room.
 
 ## Demo accounts
 

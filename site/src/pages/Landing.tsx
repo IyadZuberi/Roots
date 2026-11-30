@@ -36,7 +36,7 @@ const WORDS: TreeWord[] = [
 const PRIVACY = [
   { title: "Private by default", text: "Every family or group gets its own room. Stories stay there unless you choose to share one." },
   { title: "Shared stories are checked", text: "Anything shared with the community is read by a moderator first." },
-  { title: "Your voice, your call", text: "Recordings are deleted after they are turned into words, unless you choose to keep them." },
+  { title: "Your voice, your call", text: "Your own voice is kept privately for 7 days, then deleted, unless you choose to keep it. An AI voice can always read the story back." },
   { title: "Adults hold the dial", text: "Children listen and ask questions. Adults tell and record." },
 ];
 

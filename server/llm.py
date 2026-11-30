@@ -97,3 +97,30 @@ if __name__ == "__main__":  # self-check of the validation path (no network)
     assert bad["theme"] == "other" and bad["safe"] is False and bad["needs_review_reason"]
     assert validate("not json", 1969) == fallback(1969)
     print("llm validate ok")
+
+
+# ElevenLabs premade voice "Bill" (older, warm). Override with ELEVENLABS_VOICE_ID in .env.
+TTS_VOICE = "pqHfZKP75CvOlQylNhV4"
+
+
+def tts(text, timeout=45):
+    """Read a story aloud with ElevenLabs. Returns mp3 bytes, or b'' on any failure."""
+    key = os.getenv("ELEVENLABS_API_KEY")
+    if not key or not text.strip():
+        return b""
+    voice = os.getenv("ELEVENLABS_VOICE_ID") or TTS_VOICE
+    try:
+        r = requests.post(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
+            headers={"xi-api-key": key},
+            json={"text": text[:1200], "model_id": "eleven_multilingual_v2",  # cap = cost control
+                  "voice_settings": {"stability": 0.55, "similarity_boost": 0.8, "style": 0.25}},
+            timeout=timeout,
+        )
+        if r.status_code != 200:
+            print("tts failed:", r.status_code)
+            return b""
+        return r.content
+    except requests.RequestException as e:
+        print("tts failed:", type(e).__name__)
+        return b""
